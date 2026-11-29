@@ -16,7 +16,7 @@ on:
 
 jobs:
   pre-commit:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -34,7 +34,7 @@ jobs:
           pip install mypy==1.9.0
           pip install isort
           pip install ruff==0.3.3
-          pip install torch
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install tqdm
           pip install bytecode
 
