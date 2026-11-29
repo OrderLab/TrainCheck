@@ -12,9 +12,11 @@ from traincheck.instrumentor.proxy_wrapper.proxy_basics import unproxy_func
 ###         Proxied Torch functions
 
 
-setattr(ProcessGroup, "broadcast", unproxy_func(ProcessGroup.__dict__.get("broadcast")))
-setattr(ProcessGroup, "allreduce", unproxy_func(ProcessGroup.__dict__.get("allreduce")))
-setattr(ProcessGroup, "allgather", unproxy_func(ProcessGroup.__dict__.get("allgather")))
+for _method_name in ("broadcast", "allreduce", "allgather"):
+    _original_method: object = ProcessGroup.__dict__.get(_method_name)
+    if not callable(_original_method):
+        raise TypeError(f"Expected ProcessGroup.{_method_name} to be callable")
+    setattr(ProcessGroup, _method_name, unproxy_func(_original_method))
 
 # A private helper: present in every supported Python, but nothing to wrap if absent.
 _original_tokenize = tokenize.__dict__.get("_tokenize")
