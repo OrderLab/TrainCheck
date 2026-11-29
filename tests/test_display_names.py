@@ -76,8 +76,8 @@ class TestAPIContainRelationDisplayName:
         assert "non_zero" not in name
         assert "non-zero" in name
 
-    def test_traincheck_internal_attr_hidden(self):
-        """Attributes starting with _TRAINCHECK_ are internal proxy IDs and should be filtered."""
+    def test_traincheck_internal_prefix_stripped(self) -> None:
+        """Proxy bookkeeping prefixes are hidden but the attribute stays visible."""
         params = [
             APIParam("torch.optim.sgd.SGD.step"),
             VarTypeParam(
@@ -87,7 +87,10 @@ class TestAPIContainRelationDisplayName:
                 post_value="above_zero",
             ),
         ]
-        assert APIContainRelation.to_display_name(params) is None
+        name = APIContainRelation.to_display_name(params)
+        assert name is not None
+        assert "Parameter.grad_ID" in name
+        assert "_TRAINCHECK_" not in name
 
     def test_returns_none_for_empty_params(self):
         assert APIContainRelation.to_display_name([]) is None
