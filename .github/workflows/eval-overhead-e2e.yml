@@ -1,18 +1,6 @@
 name: Instrumentor Benchmark
-on: 
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/**'
-      - 'traincheck/instrumentor/**'
-      - 'traincheck/collect_trace.py'
-  pull_request:
-    paths:
-      - '.github/workflows/**'
-      - 'traincheck/instrumentor/**'
-      - 'traincheck/collect_trace.py'
-    
+on:
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -21,6 +9,7 @@ permissions:
 
 jobs:
   benchmark:
+    if: github.ref == 'refs/heads/main'
     runs-on: self-hosted
 
     name: Run Overhead Benchmarks
