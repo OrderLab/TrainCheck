@@ -36,12 +36,13 @@ def train():
 
         self.assertIn("start_step", new_source)
 
-    def test_inject_eval_loop(self):
+    def test_inject_eval_loop(self) -> None:
         source = """
 import torch
-def test():
-    for i in range(10):
-        print(i)
+def evaluate(model, inputs):
+    for batch in inputs:
+        with torch.no_grad():
+            model(batch)
         """
 
         visitor = InsertTracerVisitor(
@@ -60,7 +61,7 @@ def test():
         new_source = ast.unparse(tree)
         new_source = ast.unparse(tree)
 
-        # Should detect "test" function name and inject start_eval_step
+        # An explicit no_grad context makes this an evaluation loop.
         self.assertIn("import start_eval_step", new_source)
         self.assertIn("start_eval_step()", new_source)
 
