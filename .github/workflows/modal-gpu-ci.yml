@@ -5,6 +5,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Optional PR number (leave blank to test main)"
+        type: string
+      head_sha:
+        description: "Full 40-character reviewed PR head SHA (required with PR number)"
+        type: string
+      cuda_suite:
+        description: "CUDA regression suite"
+        type: choice
+        options: [cuda-hashing, sgd-momentum]
+        default: cuda-hashing
 
 permissions:
   contents: read
@@ -32,7 +44,7 @@ jobs:
     concurrency:
       group: modal-cuda-tests
       cancel-in-progress: false
-    # Only reviewed code on main should be able to use the Modal credentials.
+    # Run the trusted launcher from main; reviewed PR code is fetched only in Modal.
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: modal-gpu-ci
@@ -48,6 +60,9 @@ jobs:
         run: python -m pip install modal==1.6.4
       - name: Run the CUDA correctness suite
         env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+          CUDA_SUITE: ${{ inputs.cuda_suite }}
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
@@ -56,4 +71,4 @@ jobs:
             echo "::error::Modal token secrets are missing from the modal-gpu-ci environment"
             exit 1
           fi
-          modal run ci/modal_gpu.py
+          modal run ci/modal_gpu.py --pr-number "${PR_NUMBER:-0}" --head-sha "$HEAD_SHA" --suite "$CUDA_SUITE"
