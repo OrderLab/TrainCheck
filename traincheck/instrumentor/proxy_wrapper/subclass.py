@@ -525,4 +525,5 @@ def wrapped_setattr(self: nn.Module, name: str, value: object) -> None:
     hook(self, name)
 
 
-torch.nn.Module.__setattr__ = wrapped_setattr
+# Install the typed replacement intentionally at runtime.
+setattr(torch.nn.Module, "__setattr__", wrapped_setattr)
