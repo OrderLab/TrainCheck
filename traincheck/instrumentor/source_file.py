@@ -568,6 +568,12 @@ def instrument_model_tracker_proxy(
     proxy_start_code = ""
     auto_observer_code = ""
 
+    if auto_observer_config:
+        proxy_start_code += f"""
+from traincheck.instrumentor.proxy_wrapper.proxy_config import auto_observer_config
+auto_observer_config.update({auto_observer_config!r})
+"""
+
     if proxy_basic_config:
         if "proxy_log_dir" not in proxy_basic_config:
             from traincheck.instrumentor.proxy_wrapper.proxy_config import proxy_log_dir
@@ -1063,16 +1069,20 @@ general_config.USE_TORCH_COMPILE = True
             "subclass",
         ], f"Invalid model tracker style: {model_tracker_style}, must be one of ['proxy', 'sampler', 'subclass']"
         if model_tracker_style == "proxy" or model_tracker_style == "subclass":
+            effective_proxy_config = [
+                dict(adjusted_proxy_config[0]),
+                *adjusted_proxy_config[1:],
+            ]
             if model_tracker_style == "subclass":
                 # adjust the proxy config to disable the proxy-specific configs
                 logger.debug(
                     "Using subclass model tracker, overriding observe_then_unproxy to False"
                 )
-                adjusted_proxy_config[0]["observe_then_unproxy"] = False
+                effective_proxy_config[0]["observe_then_unproxy"] = False
             instrumented_source = instrument_model_tracker_proxy(
                 instrumented_source,
                 models_to_track,
-                adjusted_proxy_config,
+                effective_proxy_config,
                 no_auto_var_instr,
                 model_tracker_style,
             )

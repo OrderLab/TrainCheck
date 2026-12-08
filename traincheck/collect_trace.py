@@ -678,7 +678,7 @@ def main():
         # set the chosen one to True
         tensor_dump_format[f"dump_tensor_{args.tensor_dump_format}"] = True
 
-    auto_observer_config = proxy_config.auto_observer_config
+    auto_observer_config = proxy_config.auto_observer_config.copy()
     # call into the instrumentor
     adjusted_proxy_config: list[dict] = [
         auto_observer_config,  # Ziming: add auto_observer_config for proxy_wrapper
