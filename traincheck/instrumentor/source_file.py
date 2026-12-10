@@ -1033,7 +1033,7 @@ def instrument_file(
     # logging configs
     logging_start_code = f"""
 import os
-os.environ['TRAINCHECK_OUTPUT_DIR'] = "{output_dir}"
+os.environ['TRAINCHECK_OUTPUT_DIR'] = {output_dir!r}
 """
 
     debug_hook_code = """
