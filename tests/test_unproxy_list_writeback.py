@@ -509,9 +509,10 @@ class CollectedTrainingMatchesPlainTraining(unittest.TestCase):
                 )
                 self.assertGreater(self.sgd_observations(Path(directory) / "trace"), 0)
                 self.assertEqual(collected, plain)
-            # Control: with the registry emptied inside the training process the
-            # same run must lose momentum, which shows that this style unproxies
-            # functional sgd and that the registry entry is what restores it.
+            # Control: with the registry emptied inside the training process,
+            # proxy mode unproxies functional sgd and must lose momentum (showing
+            # the registry entry restores it), whereas subclass mode runs with
+            # observe_then_unproxy=False and keeps momentum without write-back.
             with self.subTest(style=style, control="without write-back"):
                 with tempfile.TemporaryDirectory() as directory:
                     control = self.run_probe(
@@ -525,10 +526,22 @@ class CollectedTrainingMatchesPlainTraining(unittest.TestCase):
                         ],
                         without_writeback=True,
                     )
-                self.assertEqual(
-                    control["momentum_buffers"], [None] * len(plain["parameters"])  # type: ignore[arg-type]
-                )
-                self.assertNotEqual(control["losses"], plain["losses"])
+                    if style == "subclass":
+                        traincheck_file = control.pop("traincheck_file")
+                        assert isinstance(traincheck_file, str)
+                        self.assertTrue(
+                            Path(traincheck_file).resolve().is_relative_to(ROOT),
+                            f"{traincheck_file} is not in {ROOT}; install this checkout",
+                        )
+                        self.assertGreater(
+                            self.sgd_observations(Path(directory) / "trace"), 0
+                        )
+                        self.assertEqual(control, plain)
+                    else:
+                        self.assertEqual(
+                            control["momentum_buffers"], [None] * len(plain["parameters"])  # type: ignore[arg-type]
+                        )
+                        self.assertNotEqual(control["losses"], plain["losses"])
 
     def test_model_tracking_without_api_instrumentation(self) -> None:
         self.check(["--modules-to-instr", "torch.nn", "torch.optim"])
