@@ -739,6 +739,23 @@ def log_instrumentation_progress(
     )
 
 
+def _is_instrumentable_attr(attr: object) -> bool:
+    """Check attribute kind without triggering lazy descriptor or __getattr__ hooks."""
+    attr_type = type(attr)
+    if issubclass(
+        attr_type,
+        (
+            types.FunctionType,
+            types.BuiltinFunctionType,
+            _instancemethod_t,
+            types.ModuleType,
+            type,
+        ),
+    ):
+        return True
+    return config.INSTR_DESCRIPTORS and "method_descriptor" in str(attr_type)
+
+
 modules_or_cls_id_instrumented = set()
 
 
@@ -1065,6 +1082,11 @@ class Instrumentor:
         if "getfile" in attr_name:  # cannot handle getfile correctly
             return "Skipping attribute as it is getfile"
 
+        # Skip non-instrumentable instances before calling repr()/typename(), which invoke
+        # __getattr__ on lazy singletons such as torch.backends.cuda.cufft_plan_cache.
+        if not _is_instrumentable_attr(attr):
+            return "Skipping non-instrumentable attribute"
+
         # 3. Skip magic methods except __init__ and __call__ # TODO: try if __init__ and __call__ can be instrumented
         if (
             attr_name.startswith("__")
@@ -1073,8 +1095,7 @@ class Instrumentor:
         ):
             return "Skipping magic functions"
 
-        # print("attr_name: ", attr_name)
-        if "_ClassNamespace" in repr(attr):
+        if type(attr).__name__ == "_ClassNamespace":
             return "Skipping attribute as it is _ClassNamespace and getting the qualname will raise an exception"
 
         attr_full_name = typename(attr)
