@@ -413,11 +413,6 @@ class TracerWritebackTests(WritebackTestCase):
         self.assertEqual(self.records, [])
 
 
-def needs_cuda_probe_workaround() -> bool:
-    """Default instrumentation probes CUDA state, which fails without a driver."""
-    return torch.backends.cuda.is_built() and not torch.cuda.is_available()
-
-
 class CollectedTrainingMatchesPlainTraining(unittest.TestCase):
     """SGD momentum, optimizer state and checkpoints under model tracking."""
 
@@ -546,10 +541,6 @@ class CollectedTrainingMatchesPlainTraining(unittest.TestCase):
     def test_model_tracking_without_api_instrumentation(self) -> None:
         self.check(["--modules-to-instr", "torch.nn", "torch.optim"])
 
-    @unittest.skipIf(
-        needs_cuda_probe_workaround(),
-        "default instrumentation initializes CUDA, which needs a driver",
-    )
     def test_model_tracking_with_default_instrumentation(self) -> None:
         self.check([])
 

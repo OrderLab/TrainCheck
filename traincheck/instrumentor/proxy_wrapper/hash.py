@@ -10,16 +10,25 @@ MODULUS = 2**64
 # Define a fixed constant tensor
 FIXED_CONSTANT = torch.tensor([42], dtype=torch.int64)  # Example fixed constant
 
-if torch.cuda.is_available():
+_CUDA_HASH_KERNEL = None
 
-    @cuda.jit("void(int64[:, :], int64[:], int64, int64)")
-    def cuda_hash_kernel(data, hash_values, multiplier, increment):
-        idx = cuda.grid(1)
-        if idx < data.shape[0]:
-            hash_value = 0
-            for i in range(data.shape[1]):
-                hash_value = hash_value * multiplier + data[idx, i] + increment
-            hash_values[idx] = hash_value
+
+def _get_cuda_hash_kernel():
+    """Compile the CUDA hash kernel on first CUDA tensor hash rather than on import."""
+    global _CUDA_HASH_KERNEL
+    if _CUDA_HASH_KERNEL is None:
+
+        @cuda.jit("void(int64[:, :], int64[:], int64, int64)")
+        def _cuda_hash_kernel(data, hash_values, multiplier, increment):
+            idx = cuda.grid(1)
+            if idx < data.shape[0]:
+                hash_value = 0
+                for i in range(data.shape[1]):
+                    hash_value = hash_value * multiplier + data[idx, i] + increment
+                hash_values[idx] = hash_value
+
+        _CUDA_HASH_KERNEL = _cuda_hash_kernel
+    return _CUDA_HASH_KERNEL
 
 
 def hash_tensor_cuda(x: Tensor) -> int:
@@ -44,7 +53,7 @@ def hash_tensor_cuda(x: Tensor) -> int:
     threads_per_block = 16
     blocks_per_grid = (rows + threads_per_block - 1) // threads_per_block
 
-    cuda_hash_kernel[blocks_per_grid, threads_per_block](
+    _get_cuda_hash_kernel()[blocks_per_grid, threads_per_block](
         x, hash_values, MULTIPLIER, INCREMENT
     )
 
