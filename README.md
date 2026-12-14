@@ -23,9 +23,11 @@ traincheck-collect --help
 ```
 
 See the [Installation Guide](https://orderlab.io/TrainCheck/installation-guide/)
-for environment setup and a source install. **If you use model tracking with SGD
-momentum, install from `main` for now.** The fix in
-[#177](https://github.com/OrderLab/TrainCheck/pull/177) is not in PyPI 0.2.0.
+for environment setup and a source install. If you are on TrainCheck 0.2.0
+and use model tracking with SGD momentum, upgrade with
+`python -m pip install --upgrade traincheck`. The fix in
+[#177](https://github.com/OrderLab/TrainCheck/pull/177) is included in
+[TrainCheck 0.2.1](https://pypi.org/project/traincheck/0.2.1/).
 
 ## Quick Start
 
